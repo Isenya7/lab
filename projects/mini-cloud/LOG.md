@@ -65,3 +65,19 @@ Real open-source versions of cloud services on my homelab, controlled with real 
 - 13:21 uploaded `~/test.txt` into `test-bucket` with `aws s3 cp <what> <where> --profile homelab`. where = `s3://bucket-name/`
 - `aws s3 ls` = list buckets, `aws s3 ls s3://test-bucket/` = look inside one → gif + test.txt (15 bytes) both there
 - **next:** back up a real folder with `aws s3 sync`
+- 14:50 backed up a real folder (my aws flashcards, ~14 MB) with `aws s3 sync "<folder path>" s3://test-bucket/flashcards/ --profile homelab`. quotes bc the path has a space in it (thx bandit)
+- didnt have to make `flashcards/` first. s3 has no real folders, its just the start of the file's name (a prefix)
+- cp = one file, sync = whole folder but only whats new or changed
+- 15:02 ran the same sync again → nothing uploaded. added 1 file (`synctest.txt`), ran it again → only that 1 file went up. so i can run it every day and it only sends whats new
+- 15:05 put the sync in a script (`~/backup.sh`, line 1 = `#!/bin/bash`). wouldnt run: "exists but is not an executable file" → `ls -la` showed `-rw-r--r--`, no x
+- fixed it myself: `chmod 7` was wrong (`-------rwx`, thats 007 = everyone else gets everything and i get nothing). `chmod 744` = me rwx, everyone else read only. works
+- **next:** make it run by itself with cron
+- 16:25 CRON WORKS. my pc backs itself up now. `*/5 * * * * ~/backup.sh >> ~/backup.log 2>&1` = every 5 min, and save the output + errors to a log
+  - 5 slots: minute hour day month weekday. forgot the minute one at first
+  - cron has a short PATH so it might not find `aws`. used the full path (`which aws`) in the script. PATH = the list of folders the terminal looks in for commands
+  - `>>` = add to the end of a file, `2>&1` = put errors in there too
+  - test: made `crontest.txt`, didnt touch anything, the log said `upload: ...crontest.txt`
+- **next:** turn on versioning, wreck a file on purpose, bring the old one back
+- 18:45 added `date` to the script so every run says when it happened. `;` = run this, then that
+- deleted a file from the bucket → next run put it back. my pc is the real copy, the bucket just copies it. (deleting on my pc does NOT delete the backup unless `--delete`, which is risky without versioning)
+- the log had weird blank lines from aws's progress bar. `--no-progress` fixed it. cleared the log with `> ~/backup.log`
