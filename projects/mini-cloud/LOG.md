@@ -81,3 +81,8 @@ Real open-source versions of cloud services on my homelab, controlled with real 
 - 18:45 added `date` to the script so every run says when it happened. `;` = run this, then that
 - deleted a file from the bucket → next run put it back. my pc is the real copy, the bucket just copies it. (deleting on my pc does NOT delete the backup unless `--delete`, which is risky without versioning)
 - the log had weird blank lines from aws's progress bar. `--no-progress` fixed it. cleared the log with `> ~/backup.log`
+- 22:07 turned on versioning: `aws s3api put-bucket-versioning --bucket test-bucket --versioning-configuration Status=Enabled`. check with `get-bucket-versioning` → "Enabled". (s3api = the detailed version of s3, for settings)
+- wrecked `synctest.txt` on purpose, ran `~/backup.sh` → the bad version got uploaded
+- `list-object-versions` showed 2 versions: the bad one (5 bytes, IsLatest true) + the old one (10 bytes). old one has VersionId "null" bc it was uploaded before versioning was on
+- got the old one back: `aws s3api get-object --bucket test-bucket --key flashcards/synctest.txt --version-id null restored.txt` → `sync test`. backup survives a mistake now
+- mini-cloud scoreboard: 2 of 6 (s3 backups, versioning). next: IAM (separate logins with limited access)
