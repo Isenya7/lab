@@ -86,3 +86,13 @@ Real open-source versions of cloud services on my homelab, controlled with real 
 - `list-object-versions` showed 2 versions: the bad one (5 bytes, IsLatest true) + the old one (10 bytes). old one has VersionId "null" bc it was uploaded before versioning was on
 - got the old one back: `aws s3api get-object --bucket test-bucket --key flashcards/synctest.txt --version-id null restored.txt` → `sync test`. backup survives a mistake now
 - mini-cloud scoreboard: 2 of 6 (s3 backups, versioning). next: IAM (separate logins with limited access)
+
+## 2026-12-30: IAM (a login that can only read)
+- made a second user `reader` in the rustfs console with no policy, set up `aws configure --profile reader`
+- `aws s3 ls --profile reader` → AccessDenied. it knew who i was (authentication ok) but i wasnt allowed anything (authorization). no policy = denied by default
+- made a policy `read-test-bucket`: `s3:ListBucket` on `arn:aws:s3:::test-bucket` (the box) + `s3:GetObject` on `arn:aws:s3:::test-bucket/*` (whats inside the box)
+- still denied. the policy wasnt attached to `reader`. a policy does nothing until its attached
+- download worked: `aws s3 cp s3://test-bucket/flashcards/synctest.txt $HOME/reader-test.txt --profile reader`
+- upload got blocked, AccessDenied on PutObject, bc the policy only allows list + get. thats what i wanted (least privilege)
+- 404 = the file isnt there, 403 / AccessDenied = not allowed
+- mini-cloud scoreboard: 3 of 6 (s3 backups, versioning, IAM)
